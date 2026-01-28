@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InvoiceCraft - Beautiful Invoices in Minutes</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f5f5;
+      color: #333;
+      line-height: 1.6;
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    
+    header {
+      text-align: center;
+      padding: 30px 0;
+    }
+    
+    h1 {
+      font-size: 2rem;
+      color: #2d3748;
+    }
+    
+    .tagline {
+      color: #718096;
+      margin-top: 5px;
+    }
+    
+    .app {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-top: 20px;
+    }
+    
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+    }
+    
+    .form-panel, .preview-panel {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #718096;
+      margin-bottom: 15px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    
+    .form-section {
+      margin-bottom: 25px;
+    }
+    
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 15px;
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      color: #4a5568;
+      margin-bottom: 5px;
+    }
+    
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      transition: border-color 0.2s;
+    }
+    
+    .form-group input:focus, .form-group textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    .form-group textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+    
+    .line-items-header {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 40px;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: #718096;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    
+    .line-item {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr 40px;
+      gap: 10px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    
+    .line-item input {
+      padding: 8px 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    
+    .line-item input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    
+    .line-item .amount {
+      background: #f7fafc;
+      text-align: right;
+      color: #4a5568;
+    }
+    
+    .remove-btn {
+      background: none;
+      border: none;
+      color: #e53e3e;
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 5px;
+    }
+    
+    .remove-btn:hover {
+      color: #c53030;
+    }
+    
+    .add-item-btn {
+      background: #f7fafc;
+      border: 1px dashed #cbd5e0;
+      border-radius: 6px;
+      padding: 10px;
+      width: 100%;
+      color: #718096;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    
+    .add-item-btn:hover {
+      background: #edf2f7;
+      border-color: #a0aec0;
+    }
+    
+    .totals {
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid #e2e8f0;
+    }
+    
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+    
+    .total-row.grand-total {
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: #2d3748;
+      padding-top: 10px;
+      border-top: 2px solid #e2e8f0;
+      margin-top: 10px;
+    }
+    
+    .btn {
+      padding: 12px 24px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+    }
+    
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    
+    .actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    
+    /* Invoice Preview */
+    .invoice-preview {
+      background: #fff;
+      padding: 40px;
+      min-height: 700px;
+      font-size: 14px;
+    }
+    
+    .invoice-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 40px;
+    }
+    
+    .invoice-title {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #667eea;
+    }
+    
+    .invoice-number {
+      text-align: right;
+      color: #718096;
+    }
+    
+    .invoice-number strong {
+      display: block;
+      font-size: 1.1rem;
+      color: #2d3748;
+    }
+    
+    .invoice-parties {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      margin-bottom: 40px;
+    }
+    
+    .party h3 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #718096;
+      margin-bottom: 10px;
+    }
+    
+    .party-name {
+      font-weight: 600;
+      color: #2d3748;
+      margin-bottom: 5px;
+    }
+    
+    .party-details {
+      color: #718096;
+      font-size: 0.9rem;
+      white-space: pre-line;
+    }
+    
+    .invoice-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 30px;
+    }
+    
+    .invoice-table th {
+      text-align: left;
+      padding: 12px 0;
+      border-bottom: 2px solid #e2e8f0;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #718096;
+    }
+    
+    .invoice-table th:last-child {
+      text-align: right;
+    }
+    
+    .invoice-table td {
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+      color: #4a5568;
+    }
+    
+    .invoice-table td:last-child {
+      text-align: right;
+    }
+    
+    .invoice-totals {
+      margin-left: auto;
+      width: 250px;
+    }
+    
+    .invoice-total-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      color: #718096;
+    }
+    
+    .invoice-total-row.grand {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: #2d3748;
+      border-top: 2px solid #e2e8f0;
+      margin-top: 10px;
+      padding-top: 15px;
+    }
+    
+    .invoice-notes {
+      margin-top: 40px;
+      padding-top: 20px;
+      border-top: 1px solid #e2e8f0;
+    }
+    
+    .invoice-notes h4 {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #718096;
+      margin-bottom: 10px;
+    }
+    
+    .invoice-notes p {
+      color: #718096;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>InvoiceCraft</h1>
+      <p class="tagline">Beautiful invoices in minutes</p>
+    </header>
+    
+    <div class="app">
+      <div class="form-panel">
+        <div class="form-section">
+          <h2 class="section-title">Your Business</h2>
+          <div class="form-group">
+            <label>Business Name</label>
+            <input type="text" id="fromName" placeholder="Your Company Name" oninput="updatePreview()">
+          </div>
+          <div class="form-group">
+            <label>Address & Contact</label>
+            <textarea id="fromAddress" placeholder="123 Street Name&#10;City, State ZIP&#10;email@example.com" oninput="updatePreview()"></textarea>
+          </div>
+        </div>
+        
+        <div class="form-section">
+          <h2 class="section-title">Bill To</h2>
+          <div class="form-group">
+            <label>Client Name</label>
+            <input type="text" id="toName" placeholder="Client Company Name" oninput="updatePreview()">
+          </div>
+          <div class="form-group">
+            <label>Client Address</label>
+            <textarea id="toAddress" placeholder="456 Client Street&#10;City, State ZIP" oninput="updatePreview()"></textarea>
+          </div>
+        </div>
+        
+        <div class="form-section">
+          <h2 class="section-title">Invoice Details</h2>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Invoice Number</label>
+              <input type="text" id="invoiceNumber" placeholder="INV-001" oninput="updatePreview()">
+            </div>
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="invoiceDate" oninput="updatePreview()">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Due Date</label>
+              <input type="date" id="dueDate" oninput="updatePreview()">
+            </div>
+            <div class="form-group">
+              <label>Currency</label>
+              <select id="currency" onchange="updatePreview()">
+                <option value="$">USD ($)</option>
+                <option value="€">EUR (€)</option>
+                <option value="£">GBP (£)</option>
+                <option value="¥">JPY (¥)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        
+        <div class="form-section">
+          <h2 class="section-title">Line Items</h2>
+          <div class="line-items-header">
+            <span>Description</span>
+            <span>Qty</span>
+            <span>Rate</span>
+            <span>Amount</span>
+            <span></span>
+          </div>
+          <div id="lineItems"></div>
+          <button class="add-item-btn" onclick="addLineItem()">+ Add Item</button>
+        </div>
+        
+        <div class="form-section">
+          <h2 class="section-title">Additional</h2>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Tax Rate (%)</label>
+              <input type="number" id="taxRate" value="0" min="0" max="100" oninput="updatePreview()">
+            </div>
+            <div class="form-group">
+              <label>Discount ($)</label>
+              <input type="number" id="discount" value="0" min="0" oninput="updatePreview()">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Notes</label>
+            <textarea id="notes" placeholder="Payment terms, thank you message, etc." oninput="updatePreview()"></textarea>
+          </div>
+        </div>
+        
+        <div class="actions">
+          <button class="btn btn-primary" onclick="downloadPDF()">Download PDF</button>
+        </div>
+      </div>
+      
+      <div class="preview-panel">
+        <div class="invoice-preview" id="invoicePreview">
+          <!-- Preview renders here -->
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    let lineItems = [{ description: '', qty: 1, rate: 0 }];
+    
+    // Set default dates
+    document.getElementById('invoiceDate').value = new Date().toISOString().split('T')[0];
+    const dueDate = new Date();
+    dueDate.setDate(dueDate.getDate() + 30);
+    document.getElementById('dueDate').value = dueDate.toISOString().split('T')[0];
+    document.getElementById('invoiceNumber').value = 'INV-' + String(Math.floor(Math.random() * 9000) + 1000);
+    
+    function renderLineItems() {
+      const container = document.getElementById('lineItems');
+      container.innerHTML = lineItems.map((item, i) => `
+        <div class="line-item">
+          <input type="text" placeholder="Description" value="${item.description}" 
+            oninput="updateLineItem(${i}, 'description', this.value)">
+          <input type="number" placeholder="1" value="${item.qty}" min="1"
+            oninput="updateLineItem(${i}, 'qty', this.value)">
+          <input type="number" placeholder="0.00" value="${item.rate}" min="0" step="0.01"
+            oninput="updateLineItem(${i}, 'rate', this.value)">
+          <input type="text" class="amount" value="${getCurrency()}${(item.qty * item.rate).toFixed(2)}" readonly>
+          <button class="remove-btn" onclick="removeLineItem(${i})" ${lineItems.length === 1 ? 'disabled' : ''}>×</button>
+        </div>
+      `).join('');
+    }
+    
+    function addLineItem() {
+      lineItems.push({ description: '', qty: 1, rate: 0 });
+      renderLineItems();
+      updatePreview();
+    }
+    
+    function removeLineItem(index) {
+      if (lineItems.length > 1) {
+        lineItems.splice(index, 1);
+        renderLineItems();
+        updatePreview();
+      }
+    }
+    
+    function updateLineItem(index, field, value) {
+      if (field === 'qty' || field === 'rate') {
+        lineItems[index][field] = parseFloat(value) || 0;
+      } else {
+        lineItems[index][field] = value;
+      }
+      renderLineItems();
+      updatePreview();
+    }
+    
+    function getCurrency() {
+      return document.getElementById('currency').value;
+    }
+    
+    function calculateTotals() {
+      const subtotal = lineItems.reduce((sum, item) => sum + (item.qty * item.rate), 0);
+      const discount = parseFloat(document.getElementById('discount').value) || 0;
+      const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+      const taxable = subtotal - discount;
+      const tax = taxable * (taxRate / 100);
+      const total = taxable + tax;
+      return { subtotal, discount, tax, total, taxRate };
+    }
+    
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const date = new Date(dateStr);
+      return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+    }
+    
+    function updatePreview() {
+      const currency = getCurrency();
+      const totals = calculateTotals();
+      
+      const preview = document.getElementById('invoicePreview');
+      preview.innerHTML = `
+        <div class="invoice-header">
+          <div class="invoice-title">INVOICE</div>
+          <div class="invoice-number">
+            <strong>${document.getElementById('invoiceNumber').value || 'INV-001'}</strong>
+            <div>Date: ${formatDate(document.getElementById('invoiceDate').value)}</div>
+            <div>Due: ${formatDate(document.getElementById('dueDate').value)}</div>
+          </div>
+        </div>
+        
+        <div class="invoice-parties">
+          <div class="party">
+            <h3>From</h3>
+            <div class="party-name">${document.getElementById('fromName').value || 'Your Business'}</div>
+            <div class="party-details">${document.getElementById('fromAddress').value || ''}</div>
+          </div>
+          <div class="party">
+            <h3>Bill To</h3>
+            <div class="party-name">${document.getElementById('toName').value || 'Client Name'}</div>
+            <div class="party-details">${document.getElementById('toAddress').value || ''}</div>
+          </div>
+        </div>
+        
+        <table class="invoice-table">
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th>Qty</th>
+              <th>Rate</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${lineItems.map(item => `
+              <tr>
+                <td>${item.description || '-'}</td>
+                <td>${item.qty}</td>
+                <td>${currency}${item.rate.toFixed(2)}</td>
+                <td>${currency}${(item.qty * item.rate).toFixed(2)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+        
+        <div class="invoice-totals">
+          <div class="invoice-total-row">
+            <span>Subtotal</span>
+            <span>${currency}${totals.subtotal.toFixed(2)}</span>
+          </div>
+          ${totals.discount > 0 ? `
+            <div class="invoice-total-row">
+              <span>Discount</span>
+              <span>-${currency}${totals.discount.toFixed(2)}</span>
+            </div>
+          ` : ''}
+          ${totals.taxRate > 0 ? `
+            <div class="invoice-total-row">
+              <span>Tax (${totals.taxRate}%)</span>
+              <span>${currency}${totals.tax.toFixed(2)}</span>
+            </div>
+          ` : ''}
+          <div class="invoice-total-row grand">
+            <span>Total</span>
+            <span>${currency}${totals.total.toFixed(2)}</span>
+          </div>
+        </div>
+        
+        ${document.getElementById('notes').value ? `
+          <div class="invoice-notes">
+            <h4>Notes</h4>
+            <p>${document.getElementById('notes').value}</p>
+          </div>
+        ` : ''}
+      `;
+    }
+    
+    function downloadPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      
+      const currency = getCurrency();
+      const totals = calculateTotals();
+      
+      // Header
+      doc.setFontSize(24);
+      doc.setTextColor(102, 126, 234);
+      doc.text('INVOICE', 20, 25);
+      
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text(document.getElementById('invoiceNumber').value || 'INV-001', 190, 20, { align: 'right' });
+      doc.text('Date: ' + formatDate(document.getElementById('invoiceDate').value), 190, 26, { align: 'right' });
+      doc.text('Due: ' + formatDate(document.getElementById('dueDate').value), 190, 32, { align: 'right' });
+      
+      // From
+      doc.setFontSize(8);
+      doc.setTextColor(150);
+      doc.text('FROM', 20, 45);
+      doc.setFontSize(11);
+      doc.setTextColor(50);
+      doc.text(document.getElementById('fromName').value || 'Your Business', 20, 52);
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      const fromLines = (document.getElementById('fromAddress').value || '').split('\n');
+      fromLines.forEach((line, i) => doc.text(line, 20, 58 + i * 5));
+      
+      // To
+      doc.setFontSize(8);
+      doc.setTextColor(150);
+      doc.text('BILL TO', 110, 45);
+      doc.setFontSize(11);
+      doc.setTextColor(50);
+      doc.text(document.getElementById('toName').value || 'Client Name', 110, 52);
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      const toLines = (document.getElementById('toAddress').value || '').split('\n');
+      toLines.forEach((line, i) => doc.text(line, 110, 58 + i * 5));
+      
+      // Table header
+      let y = 90;
+      doc.setFillColor(245, 245, 245);
+      doc.rect(20, y - 5, 170, 10, 'F');
+      doc.setFontSize(8);
+      doc.setTextColor(100);
+      doc.text('DESCRIPTION', 22, y);
+      doc.text('QTY', 120, y);
+      doc.text('RATE', 140, y);
+      doc.text('AMOUNT', 185, y, { align: 'right' });
+      
+      // Line items
+      y += 12;
+      doc.setFontSize(10);
+      doc.setTextColor(60);
+      lineItems.forEach(item => {
+        doc.text(item.description || '-', 22, y);
+        doc.text(String(item.qty), 120, y);
+        doc.text(currency + item.rate.toFixed(2), 140, y);
+        doc.text(currency + (item.qty * item.rate).toFixed(2), 185, y, { align: 'right' });
+        y += 8;
+      });
+      
+      // Totals
+      y += 10;
+      doc.setDrawColor(220);
+      doc.line(130, y - 5, 190, y - 5);
+      
+      doc.setFontSize(9);
+      doc.setTextColor(100);
+      doc.text('Subtotal', 140, y);
+      doc.text(currency + totals.subtotal.toFixed(2), 185, y, { align: 'right' });
+      
+      if (totals.discount > 0) {
+        y += 7;
+        doc.text('Discount', 140, y);
+        doc.text('-' + currency + totals.discount.toFixed(2), 185, y, { align: 'right' });
+      }
+      
+      if (totals.taxRate > 0) {
+        y += 7;
+        doc.text('Tax (' + totals.taxRate + '%)', 140, y);
+        doc.text(currency + totals.tax.toFixed(2), 185, y, { align: 'right' });
+      }
+      
+      y += 10;
+      doc.setDrawColor(200);
+      doc.line(130, y - 3, 190, y - 3);
+      doc.setFontSize(12);
+      doc.setTextColor(40);
+      doc.text('Total', 140, y + 3);
+      doc.text(currency + totals.total.toFixed(2), 185, y + 3, { align: 'right' });
+      
+      // Notes
+      const notes = document.getElementById('notes').value;
+      if (notes) {
+        y += 25;
+        doc.setFontSize(8);
+        doc.setTextColor(150);
+        doc.text('NOTES', 20, y);
+        doc.setFontSize(9);
+        doc.setTextColor(100);
+        doc.text(notes, 20, y + 6);
+      }
+      
+      doc.save('invoice-' + (document.getElementById('invoiceNumber').value || 'draft') + '.pdf');
+    }
+    
+    // Initialize
+    renderLineItems();
+    updatePreview();
+  </script>
+</body>
+</html>
